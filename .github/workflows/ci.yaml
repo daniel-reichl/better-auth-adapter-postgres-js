@@ -81,7 +81,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Verify all checks passed
-      - run: |
+        run: |
           pass_re="^(success|skipped)$"
           if [[ "${{ needs.commitlint.result }}" =~ $pass_re ]] && \
              [[ "${{ needs.test.result }}" =~ $pass_re ]]; then
