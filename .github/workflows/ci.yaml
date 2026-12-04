@@ -74,12 +74,19 @@ jobs:
           requireScope: false
 
   # Single stable check name to require in branch protection.
-  ci:
-    name: 🚧 ci passed
-    needs: [test, commitlint]
+  ci-gate:
+    name: 🚧 CI Passed
+    needs: [commitlint, test]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - run: >-
-          test "${{ needs.test.result }}" = success &&
-          (test "${{ needs.commitlint.result }}" = success || test "${{ needs.commitlint.result }}" = skipped)
+      - name: Verify all checks passed
+      - run: |
+          pass_re="^(success|skipped)$"
+          if [[ "${{ needs.commitlint.result }}" =~ $pass_re ]] && \
+             [[ "${{ needs.test.result }}" =~ $pass_re ]]; then
+            echo "All checks passed (or were skipped)"
+            exit 0
+          fi
+          echo "::error::One or more CI jobs failed"
+          exit 1
