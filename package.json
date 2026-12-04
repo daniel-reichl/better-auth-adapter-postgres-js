@@ -36,7 +36,7 @@
     "check": "biome check . --write && tsc --noEmit",
     "clean": "rm -rf dist node_modules",
     "test": "vitest run",
-    "prepublishOnly": "biome ci . && tsc --noEmit && npm run test && npm run build"
+    "ci:check": "biome ci . && tsc --noEmit && npm run test && npm run build"
   },
   "peerDependencies": {
     "better-auth": ">=1.7.2 <2",

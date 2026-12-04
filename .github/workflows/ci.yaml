@@ -50,15 +50,36 @@ jobs:
           @better-auth/core@${{ matrix.better-auth }}
           postgres@${{ matrix.postgres-js }}
       - if: ${{ !matrix.better-auth }}
-        run: npm run prepublishOnly
+        run: npm run ci:check
       - if: matrix.better-auth
         run: npx vitest run --exclude test/adapter-suite.integration.test.ts
+
+  commitlint:
+    name: Commit Lint
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    steps:
+      - name: Validate PR title
+        uses: amannn/action-semantic-pull-request@48f256284bd46cdaab1048c3721360e808335d50 # v6.1.1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          types: |
+            feat
+            fix
+            docs
+            chore
+          requireScope: false
 
   # Single stable check name to require in branch protection.
   ci:
     name: 🚧 ci passed
-    needs: test
+    needs: [test, commitlint]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - run: test "${{ needs.test.result }}" = success
+      - run: >-
+          test "${{ needs.test.result }}" = success &&
+          (test "${{ needs.commitlint.result }}" = success || test "${{ needs.commitlint.result }}" = skipped)
