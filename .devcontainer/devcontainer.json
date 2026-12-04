@@ -1,6 +1,6 @@
 // https://aka.ms/devcontainer.json
 {
-  "name": "better-auth-adapter-postgres-js",
+  "name": "${localWorkspaceFolderBasename}",
   "dockerComposeFile": "docker-compose.yaml",
   "service": "devcontainer",
   "workspaceFolder": "/ws",
