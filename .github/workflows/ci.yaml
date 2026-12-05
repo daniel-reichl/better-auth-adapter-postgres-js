@@ -1,18 +1,48 @@
-name: CI
+name: Continuous Integration (CI)
 
 on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, edited, synchronize, reopened]
+    branches: [main]
   workflow_dispatch:
   workflow_call:
 
-permissions:
-  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  test:
+  # ─────────────────────────────────────────────────────────────
+  # Validate PR title follows Conventional Commits
+  # ─────────────────────────────────────────────────────────────
+  commitlint:
+    name: Commit Lint
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    steps:
+      - name: Validate PR title
+        uses: amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5 # v6.1.4
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          types: |
+            feat
+            fix
+            chore
+          requireScope: false
+
+  # ─────────────────────────────────────────────────────────────
+  # Run standard checks to ensure code quality
+  # ─────────────────────────────────────────────────────────────
+  check:
+    name: Lint, Type Check, Test, Build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -37,46 +67,40 @@ jobs:
     env:
       DATABASE_URL: postgres://user:password@localhost:5432/test
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ matrix.node }}
           cache: npm
-      - run: npm ci
-      - if: matrix.better-auth
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Install Better Auth and Postgres JS
+        if: matrix.better-auth
         run: >-
           npm install --no-save --force
           better-auth@${{ matrix.better-auth }}
           @better-auth/core@${{ matrix.better-auth }}
           postgres@${{ matrix.postgres-js }}
-      - if: ${{ !matrix.better-auth }}
-        run: npm run ci:check
-      - if: matrix.better-auth
+
+      - name: Run CI Checks
+        if: ${{ !matrix.better-auth }}
+        run: npm run check:ci
+
+      - name: Run Integration Tests
+        if: matrix.better-auth
         run: npx vitest run --exclude test/adapter-suite.integration.test.ts
 
-  commitlint:
-    name: Commit Lint
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    permissions:
-      pull-requests: read
-    steps:
-      - name: Validate PR title
-        uses: amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5 # v6.1.4
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          types: |
-            feat
-            fix
-            docs
-            chore
-          requireScope: false
-
-  # Single stable check name to require in branch protection.
+  # ─────────────────────────────────────────────────────────────
+  # Gate: All checks passed
+  # ─────────────────────────────────────────────────────────────
   ci-gate:
     name: 🚧 CI Passed
-    needs: [commitlint, test]
+    needs: [commitlint, check]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -84,7 +108,7 @@ jobs:
         run: |
           pass_re="^(success|skipped)$"
           if [[ "${{ needs.commitlint.result }}" =~ $pass_re ]] && \
-             [[ "${{ needs.test.result }}" =~ $pass_re ]]; then
+             [[ "${{ needs.check.result }}" =~ $pass_re ]]; then
             echo "All checks passed (or were skipped)"
             exit 0
           fi
