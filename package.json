@@ -1,6 +1,6 @@
 {
   "name": "better-auth-adapter-postgres-js",
-  "version": "1.0.1",
+  "version": "0.0.0-dev",
   "description": "Better Auth database adapter for postgres.js",
   "keywords": [
     "better-auth",
@@ -14,6 +14,13 @@
     "url": "git+https://github.com/daniel-reichl/better-auth-adapter-postgres-js.git"
   },
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "sideEffects": false,
   "files": [
     "dist",
@@ -27,16 +34,12 @@
     },
     "./package.json": "./package.json"
   },
-  "publishConfig": {
-    "access": "public",
-    "provenance": true
-  },
   "scripts": {
     "build": "tsc --project tsconfig.build.json",
     "check": "biome check . --write && tsc --noEmit",
+    "check:ci": "biome ci . && tsc --noEmit && npm run test && npm run build",
     "clean": "rm -rf dist node_modules",
-    "test": "vitest run",
-    "ci:check": "biome ci . && tsc --noEmit && npm run test && npm run build"
+    "test": "vitest run"
   },
   "peerDependencies": {
     "better-auth": ">=1.7.2 <2",
@@ -52,8 +55,5 @@
     "postgres": "4.2.0",
     "typescript": "7.0.2",
     "vitest": "5.1.2"
-  },
-  "engines": {
-    "node": ">=22"
   }
 }
