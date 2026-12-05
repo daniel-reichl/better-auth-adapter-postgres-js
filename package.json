@@ -45,13 +45,13 @@
   "devDependencies": {
     "@better-auth/core": "^1.7.27",
     "@better-auth/test-utils": "^1.7.27",
-    "@biomejs/biome": "2.6.8",
+    "@biomejs/biome": "2.6.9",
     "@dev-smili/cli": "1.1.0",
-    "@types/node": "26.6.6",
+    "@types/node": "26.6.11",
     "better-auth": "^1.7.27",
-    "postgres": "4.1.1",
+    "postgres": "4.2.0",
     "typescript": "7.0.2",
-    "vitest": "5.1.1"
+    "vitest": "5.1.2"
   },
   "engines": {
     "node": ">=22"
