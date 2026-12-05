@@ -1,8 +1,18 @@
 name: Publish
 
+# Triggered when a GitHub Release is published via the GitHub UI.
+# Runs CI first, verifies the release tag matches package.json version,
+# and publishes to npm via OIDC trusted publishing with provenance.
 on:
   release:
     types: [published]
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+permissions:
+  contents: read
 
 jobs:
   ci:
@@ -12,28 +22,47 @@ jobs:
       pull-requests: read
 
   publish:
+    name: Publish
     needs: ci
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write # npm provenance / trusted publishing
+      id-token: write # OIDC trusted publishing + npm provenance
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
           cache: npm
           registry-url: https://registry.npmjs.org
+
       - name: Verify tag matches package.json version
         run: |
           if [ "v$(node -p "require('./package.json').version")" != "$GITHUB_REF_NAME" ]; then
-            echo "Tag $GITHUB_REF_NAME does not match package.json version" >&2
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version"
             exit 1
           fi
-      - run: npm ci
-      - run: npm run build
-      # Trusted publishing (OIDC) needs npm >= 11.5.1.
-      - run: npm install -g npm@latest
-      - run: npm publish --dry-run --ignore-scripts
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      # Trusted publishing (OIDC) requires npm >= 11.5.1, newer than the version bundled
+      # with the Node runtime above.
+      - name: Update npm
+        run: npm install -g npm@latest
+
+      - name: Verify provenance of dependencies
+        run: npm audit signatures
+
+      - name: Publish dry run
+        run: npm publish --dry-run --ignore-scripts
+
       # CI already ran lint, tests, and build.
-      - run: npm stage publish --ignore-scripts
+      - name: Publish to npm
+        run: npm stage publish --ignore-scripts
