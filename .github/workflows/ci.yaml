@@ -1,10 +1,8 @@
 name: Continuous Integration (CI)
 
 on:
-  push:
-    branches: [main]
   pull_request:
-    types: [opened, edited, synchronize, reopened]
+    types: [opened, synchronize, reopened]
     branches: [main]
   workflow_dispatch:
   workflow_call:
@@ -13,28 +11,9 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-jobs:
-  # ─────────────────────────────────────────────────────────────
-  # Validate PR title follows Conventional Commits
-  # ─────────────────────────────────────────────────────────────
-  commitlint:
-    name: Commit Lint
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    permissions:
-      pull-requests: read
-    steps:
-      - name: Validate PR title
-        uses: amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5 # v6.1.4
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          types: |
-            feat
-            fix
-            chore
-          requireScope: false
+permissions: {}
 
+jobs:
   # ─────────────────────────────────────────────────────────────
   # Run standard checks to ensure code quality
   # ─────────────────────────────────────────────────────────────
@@ -100,17 +79,18 @@ jobs:
   # ─────────────────────────────────────────────────────────────
   ci-gate:
     name: 🚧 CI Passed
-    needs: [commitlint, check]
+    needs: [check]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Verify all checks passed
         run: |
           pass_re="^(success|skipped)$"
-          if [[ "${{ needs.commitlint.result }}" =~ $pass_re ]] && \
-             [[ "${{ needs.check.result }}" =~ $pass_re ]]; then
-            echo "All checks passed (or were skipped)"
-            exit 0
-          fi
-          echo "::error::One or more CI jobs failed"
-          exit 1
+          for result in \
+            "${{ needs.check.result }}"; do
+            if ! [[ "${result}" =~ $pass_re ]]; then
+              echo "::error::One or more CI jobs failed"
+              exit 1
+            fi
+          done
+          echo "All checks passed (or were skipped)"

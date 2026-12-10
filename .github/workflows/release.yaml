@@ -12,8 +12,7 @@ concurrency:
   group: release
   cancel-in-progress: false
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   # ─────────────────────────────────────────────────────────────
@@ -24,7 +23,6 @@ jobs:
     uses: ./.github/workflows/ci.yaml
     permissions:
       contents: read
-      pull-requests: read
 
   # ─────────────────────────────────────────────────────────────
   # Resolve SemVer and draft the GitHub Release
@@ -60,7 +58,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          config-name: release-drafter.yml
+          config-name: release-drafter.yaml
           publish: false
           commitish: ${{ github.sha }}
 
