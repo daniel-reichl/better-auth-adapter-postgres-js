@@ -27,6 +27,9 @@ import type { PostgresJsAdapterFactory, PostgresJsAdapterOptions } from './types
 /**
  * Creates a raw Better Auth CustomAdapter instance backed by Postgres.js.
  *
+ * Queries that return rows opt out of the client's `transform`, because field names are
+ * mapped from the database's own column names and JSON values must come back unchanged.
+ *
  * @param sql - Active Postgres.js client or transaction connection.
  * @param options - Adapter configuration options.
  * @param authOptions - Better Auth options, used to generate schema ids.
@@ -79,12 +82,12 @@ export function createPostgresJsCustomAdapter(
         rows = await sql`
           INSERT INTO ${tableRef} DEFAULT VALUES
           RETURNING ${selectFragment}
-        `
+        `.transform(false)
       } else {
         rows = await sql`
           INSERT INTO ${tableRef} ${sql(dbData)}
           RETURNING ${selectFragment}
-        `
+        `.transform(false)
       }
 
       return mapRowToFields<T>(rows[0], model, options, modelKey)
@@ -120,12 +123,12 @@ export function createPostgresJsCustomAdapter(
             FROM ${tableRef}
             WHERE ${whereClause}
             LIMIT 1
-          `
+          `.transform(false)
         : await sql`
             SELECT ${selectFragment}
             FROM ${tableRef}
             LIMIT 1
-          `
+          `.transform(false)
 
       if (!rows || rows.length === 0) {
         return null
@@ -177,7 +180,7 @@ export function createPostgresJsCustomAdapter(
         ${whereClause ? sql`WHERE ${whereClause}` : sql``}
         ${orderClause ? orderClause : sql``}
         ${paginationClause ? paginationClause : sql``}
-      `
+      `.transform(false)
 
       return rows.map((row) => mapRowToFields<T>(row, model, options, modelKey))
     },
@@ -220,7 +223,7 @@ export function createPostgresJsCustomAdapter(
         SET ${sql(dbData)}
         WHERE ${whereClause}
         RETURNING *
-      `
+      `.transform(false)
 
       if (!rows || rows.length === 0) {
         return null
@@ -333,7 +336,7 @@ export function createPostgresJsCustomAdapter(
           FOR UPDATE
         )
         RETURNING *
-      `
+      `.transform(false)
 
       if (!rows || rows.length === 0) {
         return null
@@ -403,7 +406,7 @@ export function createPostgresJsCustomAdapter(
           FOR UPDATE
         )
         RETURNING *
-      `
+      `.transform(false)
 
       if (!rows || rows.length === 0) {
         return null
@@ -425,9 +428,11 @@ export function createPostgresJsCustomAdapter(
         resolveColumnName(model, field, options, modelKey)
 
       const whereClause = buildWhereClause(sql, where, resolveCol)
-      const rows: { count: number | string }[] = whereClause
-        ? await sql`SELECT COUNT(*)::int AS count FROM ${tableRef} WHERE ${whereClause}`
-        : await sql`SELECT COUNT(*)::int AS count FROM ${tableRef}`
+      const rows = await sql<{ count: number }[]>`
+        SELECT COUNT(*)::int AS count
+        FROM ${tableRef}
+        ${whereClause ? sql`WHERE ${whereClause}` : sql``}
+      `.transform(false)
 
       return Number(rows[0]?.count ?? 0)
     },
