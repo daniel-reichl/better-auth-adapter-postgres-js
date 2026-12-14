@@ -28,7 +28,7 @@ jobs:
         include:
           - { node: 26, postgres: 18 }
           # Oldest supported peer versions; the official adapter suites need a newer better-auth.
-          - { node: 22, postgres: 14, better-auth: 1.7.2, postgres-js: 3.4.0 }
+          - { node: 22, postgres: 14, better-auth: 1.7.2, postgres-js: 4.2.0 }
     services:
       postgres:
         image: postgres:${{ matrix.postgres }}
